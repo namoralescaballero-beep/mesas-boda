@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesas de la boda</title>
+<meta name="claude:search" content="Organizador de mesas para una boda, en español. Se agregan invitados del novio o de la novia con importancia del 1 al 5, se reparten en mesas dibujadas como polígonos y se mueven tocando sus nombres. Incluye plano del salón y resumen por mesa. Fondo crema con azul y rosa. También: seating chart, plano de mesas, wedding table planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Marcellus&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3ebde,#211c17);--card:light-dark(#fcf7ee,#2d2620);--ink:light-dark(#372d23,#f3e9da);--mut:light-dark(#75634f,#bba995);--line:light-dark(#d3bf9f,#5a4b3c);--mesa:light-dark(#e4d8c2,#43382d);
+--novio:light-dark(#5b7c8d,#86adc0);--novia:light-dark(#b06c77,#d6929d);--novioT:light-dark(#3f6071,#a5c8d8);--noviaT:light-dark(#8f4753,#ebb0b9);--novioB:light-dark(#d9e1e0,#2c3d45);--noviaB:light-dark(#f0dcd7,#4a2f33);--btn:light-dark(#372d23,#f3e9da);--btnT:light-dark(#fcf7ee,#211c17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "DM Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:190px}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}.main{background:var(--btn);color:var(--btnT);border-color:var(--btn);font-weight:600}
+input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
+:focus-visible{outline:3px solid var(--novio);outline-offset:2px}
+.wrap{max-width:1160px;margin:auto;padding-inline:16px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}.mut{color:var(--mut)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding-top:22px}header h1{font-size:clamp(32px,7vw,46px)}
+header button{flex:none}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:14px}
+nav .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;background:none;border-radius:0;padding:0 2px;min-height:50px;color:var(--mut);border-bottom:3px solid transparent}
+nav button[aria-current=page]{color:var(--ink);border-color:var(--ink);font-weight:600}
+main{padding-top:20px}
+</style>
+<header class="wrap"><div class="row" style="flex-wrap:nowrap"><div class="grow"><h1 id="ttl"></h1><div class="mut" id="sub"></div></div><button id="undo" data-a="undo">Deshacer</button></div></header>
+<nav aria-label="Secciones"><div class="wrap"><button data-tab="invitados">Invitados</button><button data-tab="mesas">Mesas</button><button data-tab="salon">Salón</button><button data-tab="resumen">Resumen</button></div></nav>
+<main class="wrap">
+
+<style>
+.panel{background:var(--card);border-radius:18px;padding:16px}
+#add{display:grid;gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side button{min-height:48px;font-weight:600}
+.side button[data-v=novio]{color:var(--novioT)}.side button[data-v=novia]{color:var(--noviaT)}
+.side [data-v=novio][aria-pressed=true]{background:var(--novioB);border:2px solid var(--novio)}
+.side [data-v=novia][aria-pressed=true]{background:var(--noviaB);border:2px solid var(--novia)}
+label,.lab{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.imp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.imp button{padding:0;background:var(--bg);border-radius:6px;font-weight:600}
+.imp button:first-child{border-radius:14px 6px 6px 14px}.imp button:last-child{border-radius:6px 14px 14px 6px}
+.imp .on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tools{margin:22px 0 10px}.tools input{flex:1 1 200px}.tools select{flex:1 1 150px;width:auto}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px}
+.g{display:flex;align-items:center;gap:10px;text-align:start;width:100%;min-height:54px}
+.dot{width:14px;height:14px;border-radius:4px;flex:none;background:var(--novia)}.dot.novio{background:var(--novio)}
+.pips{display:flex;gap:2px;flex:none}.pips i{width:5px;height:16px;border-radius:2px;background:var(--line);opacity:.6}.pips i.on{background:var(--ink);opacity:1}
+.tag{font-size:14px;color:var(--mut);flex:none;min-width:58px;text-align:end}
+@media(min-width:760px){#add{grid-template-columns:1fr 1.4fr}#add .full{grid-column:1/-1}}
+</style>
+<section id="s-invitados">
+<form id="add" class="panel" autocomplete="off">
+<div><span class="lab">Invitado de</span><div class="two side" data-side="add"><button type="button" data-v="novio">Novio</button><button type="button" data-v="novia">Novia</button></div></div>
+<div><label for="nm">Nombre</label><input id="nm" maxlength="60" placeholder="Nombre del invitado"></div>
+<div><span class="lab">Importancia</span><div class="imp" data-imp="add"></div></div>
+<div><label for="tb">Mesa (opcional)</label><select id="tb"></select></div>
+<button class="main full">+ Agregar invitado</button>
+</form>
+<div class="row tools"><input id="q" type="search" placeholder="Buscar invitado" aria-label="Buscar invitado"><select id="flt" aria-label="Filtrar"><option value="">Todos</option><option value="none">Sin mesa</option><option value="novio">Del novio</option><option value="novia">De la novia</option></select><select id="ord" aria-label="Ordenar"><option value="new">Más recientes</option><option value="imp">Importancia</option><option value="az">Nombre A–Z</option></select></div>
+<div id="list"></div>
+</section>
+
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 8px}.chips button{flex:none}
+.chips [aria-pressed=true]{background:var(--btn);color:var(--btnT)}
+.step{display:flex;align-items:center;gap:6px}.step button{width:46px;font-size:22px;padding:0}.step b{min-width:34px;text-align:center;font-size:22px}
+svg{display:block;font-family:"DM Sans",system-ui,sans-serif}svg text{text-anchor:middle;fill:var(--ink)}
+#one svg{width:100%;max-height:640px;margin:auto}
+.seat,.mesa{cursor:pointer}.seat:focus-visible,.mesa:focus-visible{outline:none}.seat:focus-visible rect,.mesa:focus-visible path{stroke:var(--ink);stroke-width:4}
+.sel rect{stroke:var(--ink)!important;stroke-width:5!important}
+.free{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.free button{display:flex;gap:8px;align-items:center}.free .cur{outline:3px solid var(--ink)}
+.head{justify-content:space-between;margin-bottom:6px}
+</style>
+<section id="s-mesas" hidden>
+<div class="chips" id="tchips"></div>
+<div class="panel" id="one"></div>
+<div id="freeA"></div>
+</section>
+
+<style>
+#plan{overflow:auto;max-height:72vh;border-radius:18px;border:1px solid var(--line);background:radial-gradient(circle,var(--line) 1.2px,transparent 1.5px) 0 0/30px 30px;overscroll-behavior:contain}
+.mesa.drag{touch-action:none;cursor:grab}
+</style>
+<section id="s-salon" hidden>
+<div class="row" style="margin-bottom:10px"><button data-a="zout" aria-label="Alejar">−</button><button data-a="zin" aria-label="Acercar">+</button><button data-a="fit">Ver todo</button><button data-a="grid">Alinear</button><button data-a="newt">+ Mesa</button></div>
+<p class="mut" style="margin:0 0 10px">Arrastra una mesa desde el centro para moverla. Toca un nombre y luego su nuevo lugar.</p>
+<div id="plan"></div><div id="freeB"></div>
+</section>
+
+<style>
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px}
+#cards h3{font-size:25px}#cards .head{display:flex;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px}
+#cards ol{list-style:none;margin:0;padding:0}#cards li button{border:0;background:none;width:100%;display:flex;gap:10px;align-items:center;text-align:start;padding:0;min-height:44px}
+#cards li button>span:first-child{width:20px;color:var(--mut)}#cards .cur{font-weight:600;text-decoration:underline}
+@media print{:root{color-scheme:light}nav,#undo,.noprint,#bar,#toast{display:none!important}body{padding:0}#cards{grid-template-columns:1fr 1fr}.panel{break-inside:avoid;border:1px solid var(--line)}#cards li button{min-height:26px}}
+</style>
+<section id="s-resumen" hidden>
+<div class="row noprint"><button data-a="copy">Copiar lista</button><button data-a="print" id="pr">Imprimir o PDF</button><button data-a="backup">Respaldo</button><button data-a="event">Título y fecha</button></div>
+<div id="cards"></div>
+</section>
+</main>
+
+<style>
+#bar{position:fixed;inset:auto 0 0;z-index:9;background:var(--card);border-top:2px solid var(--ink);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:20;background:var(--btn);color:var(--btnT);border-radius:12px;padding:12px 18px;width:max-content;max-width:92vw}
+#bar:not([hidden])~#toast{bottom:160px}
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width:min(94vw,460px);padding:20px}dialog::backdrop{background:#0008}
+dialog form{display:grid;gap:14px}dialog h2{font-size:27px}textarea{min-height:130px;font-size:16px}
+</style>
+<div id="bar" hidden></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+
+<script>
+{
+// Datos iniciales. En la versión publicada queda vacío: los invitados se guardan solo en el navegador.
+const SEED=null;
+const KEY='mesas-boda-v1',MAX=14,CELL=570;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Math.random().toString(36).slice(2,9);
+const blank=()=>({title:'Mesas de la boda',date:'',def:8,guests:[],tables:[]});
+let S=blank(),tab='invitados',cur=null,sel=null,zoom=0,hist=[],dSide='novio',dImp=3,eSide,eImp,drag=null,noClick=false,tt;
+
+// ---------- modelo ----------
+const T=id=>S.tables.find(t=>t.id===id),G=id=>S.guests.find(g=>g.id===id);
+const num=t=>S.tables.indexOf(t)+1,at=(t,i)=>S.guests.find(g=>g.table===t.id&&g.seat===i);
+const occ=t=>S.guests.filter(g=>g.table===t.id).sort((a,b)=>a.seat-b.seat);
+const freeSeat=t=>{for(let i=0;i<t.seats;i++)if(!at(t,i))return i;return -1};
+const loose=()=>S.guests.filter(g=>!g.table);
+function valid(o){ // valida y limpia un respaldo
+  if(!o||!Array.isArray(o.guests)||!Array.isArray(o.tables))throw 0;
+  const r=blank();r.title=String(o.title||r.title).slice(0,60);r.date=/^\d{4}-\d\d-\d\d$/.test(o.date)?o.date:'';
+  const n=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
+  r.def=Math.round(n(o.def,3,MAX,8));
+  r.tables=o.tables.map(t=>({id:String(t.id),seats:Math.round(n(t.seats,3,MAX,8)),x:n(t.x,0,9000,250),y:n(t.y,0,9000,250)}));
+  const used=new Set();
+  r.guests=o.guests.map(g=>{const t=r.tables.find(t=>t.id===String(g.table)),s=Math.round(+g.seat),k=t&&t.id+':'+s,ok=t&&s>=0&&s<t.seats&&!used.has(k);if(ok)used.add(k);
+    return{id:String(g.id),name:String(g.name).slice(0,60),side:g.side==='novia'?'novia':'novio',imp:Math.round(n(g.imp,1,5,3)),table:ok?t.id:null,seat:ok?s:null}});
+  return r}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function change(f,msg){const b=JSON.stringify(S);f();if(JSON.stringify(S)!==b){hist.push(b);if(hist.length>60)hist.shift()}save();draw();if(msg)toast(msg)}
+function newTable(seats){const w=4;let k=0,x,y;do{x=290+(k%w)*CELL;y=290+Math.floor(k/w)*CELL;k++}while(S.tables.some(t=>Math.hypot(t.x-x,t.y-y)<CELL*.7));
+  const t={id:uid(),seats:seats||S.def,x,y};S.tables.push(t);return t}
+function put(g,t,i){const h=at(t,i);if(h===g)return;if(h){h.table=g.table;h.seat=g.seat}g.table=t.id;g.seat=i}
+function seatIn(g,t){const i=freeSeat(t);if(i<0)return false;g.table=t.id;g.seat=i;return true}
+// Reparte a los que no tienen mesa: primero los más importantes, juntando a cada familia, desde la mesa 1.
+function auto(){const L=loose().sort((a,b)=>b.imp-a.imp);let space=S.tables.reduce((n,t)=>n+t.seats-occ(t).length,0);
+  while(space<L.length)space+=newTable().seats;
+  for(const g of L){let best,bs=-1e9;for(const t of S.tables){if(freeSeat(t)<0)continue;const o=occ(t),same=o.filter(x=>x.side===g.side).length,s=o.length?(same>=o.length-same?10:-10)+same-(o.length-same):0;if(s>bs){bs=s;best=t}}seatIn(g,best)}}
+function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)}
+function moveTo(id){const g=G(sel),t=T(id);if(!g||!t||g.table===id)return;
+  if(freeSeat(t)<0)return toast(`La mesa ${num(t)} está llena. Toca a la persona con quien quieres cambiarlo.`),false;
+  change(()=>{seatIn(g,t);sel=null},`${g.name} pasó a la mesa ${num(t)}`)}
+
+// ---------- dibujo de mesas ----------
+const CW=122,CH=58,geo={};
+function layout(n){if(geo[n])return geo[n];
+  const a=[...Array(n)].map((_,i)=>-Math.PI/2+i*2*Math.PI/n);let R=84,p;
+  for(;;R+=5){const ap=R*Math.cos(Math.PI/n);p=a.map(q=>{const c=Math.cos(q),s=Math.sin(q),d=ap+7+Math.min(CW/2/Math.max(Math.abs(c),1e-6),CH/2/Math.max(Math.abs(s),1e-6))*(1);return{x:c*d,y:s*d}});
+    if(R>=96&&p.every((u,i)=>p.every((v,j)=>j<=i||Math.abs(u.x-v.x)>=CW+4||Math.abs(u.y-v.y)>=CH+4)))break;if(R>400)break}
+  const v=a.map(q=>({x:R*Math.cos(q-Math.PI/n),y:R*Math.sin(q-Math.PI/n)}));
+  return geo[n]={p,v,ex:Math.max(...p.map(u=>Math.abs(u.x)))+CW/2+6,ey:Math.max(...p.map(u=>Math.abs(u.y)),...v.map(u=>Math.abs(u.y)-CH/2))+CH/2+6}}
+function lines(s){const cut=x=>x.length>10?x.slice(0,9)+'…':x,o=[];for(const w of s.split(/\s+/)){const l=o.length-1;if(l>=0&&(o[l]+' '+w).length<=10)o[l]+=' '+w;else o.push(w)}
+  if(o.length>2){o[1]=o[1].slice(0,9)+'…';o.length=2}return o.map(cut)}
+function figure(t,dr){const L=layout(t.seats),n=t.seats,k=occ(t).length;
+  const path='M'+L.v.map(v=>v.x.toFixed(1)+' '+v.y.toFixed(1)).join('L')+'Z';
+  let h=`<g class="mesa ${dr?'drag':''}" data-mesa="${esc(t.id)}" role="button" tabindex="0" aria-label="Mesa ${num(t)}, ${k} de ${n}"><path d="${path}" fill="var(--mesa)" stroke="var(--line)" stroke-width="10" stroke-linejoin="round"/>`;
+  L.v.forEach((v,i)=>{const g=at(t,i),w=L.v[(i+1)%n];if(g)h+=`<line x1="${v.x}" y1="${v.y}" x2="${w.x}" y2="${w.y}" stroke="var(--${g.side})" stroke-width="10" stroke-linecap="round"/>`});
+  h+=`<text y="2" font-size="29" style="font-family:Marcellus,Georgia,serif">Mesa ${num(t)}</text><text y="28" font-size="18" style="fill:var(--mut)">${k}/${n}</text></g>`;
+  L.p.forEach((p,i)=>{const g=at(t,i),ln=g?lines(g.name):['+'];
+    h+=`<g class="seat ${g&&g.id===sel?'sel':''}" data-seat="${esc(t.id)}:${i}" role="button" tabindex="0" aria-label="${g?esc(g.name):'Asiento libre '+(i+1)}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><rect x="${-CW/2}" y="${-CH/2}" width="${CW}" height="${CH}" rx="12" fill="var(--${g?g.side+'B':'card'})" stroke="var(--${g?g.side:'line'})" stroke-width="2" ${g?'':'stroke-dasharray="6 5"'}/>`+
+    ln.map((s,j)=>`<text y="${ln.length>1?(j?19:-4):(g?7:9)}" font-size="${g?21:26}">${esc(s)}</text>`).join('')+'</g>'});
+  return h}
+
+// ---------- vistas ----------
+const pips=n=>`<span class="pips" role="img" aria-label="Importancia ${n}">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
+const impBar=v=>[1,2,3,4,5].map(i=>`<button type="button" data-i="${i}" class="${i<=v?'on':''}" aria-label="Importancia ${i}" aria-pressed="${i===v}">${i}</button>`).join('');
+const setSide=(w,v)=>document.querySelectorAll(`[data-side=${w}] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+const setImp=(w,v)=>document.querySelectorAll(`[data-imp=${w}]`).forEach(e=>e.innerHTML=impBar(v));
+const tableOpts=g=>`<option value="">Sin mesa</option>`+S.tables.map(t=>{const f=t.seats-occ(t).length,own=g&&g.table===t.id;return`<option value="${esc(t.id)}" ${own?'selected':''} ${f<1&&!own?'disabled':''}>Mesa ${num(t)} · ${f<1?'llena':f+(f===1?' libre':' libres')}</option>`}).join('')+`<option value="new">+ Nueva mesa</option>`;
+const fecha=()=>{if(!S.date)return'';const[y,m,d]=S.date.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'})};
+const plural=(n,a)=>`${n} ${a}${n===1?'':'s'}`;
+function drawList(){const q=$('q').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),f=$('flt').value,o=$('ord').value;
+  let L=S.guests.filter(g=>(!q||g.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q))&&(!f||(f==='none'?!g.table:g.side===f))).reverse();
+  if(o==='imp')L.sort((a,b)=>b.imp-a.imp);if(o==='az')L.sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  $('list').innerHTML=L.map(g=>`<button class="g" data-edit="${esc(g.id)}"><span class="dot ${g.side}"></span><span class="grow">${esc(g.name)}</span>${pips(g.imp)}<span class="tag">${g.table?'Mesa '+num(T(g.table)):'Sin mesa'}</span></button>`).join('')||`<p class="mut">${S.guests.length?'Nadie coincide con esa búsqueda.':'Agrega a tu primer invitado arriba. Si ya tienes un respaldo, cárgalo en Resumen.'}</p>`}
+function drawFree(){const L=loose(),h=L.length?`<div class="row head" style="margin-top:20px"><h3 style="font-size:23px">Sin mesa · ${L.length}</h3><button data-a="auto">Acomodar automáticamente</button></div><div class="free">${L.map(g=>`<button data-pick="${esc(g.id)}" class="${g.id===sel?'cur':''}"><span class="dot ${g.side}"></span>${esc(g.name)}</button>`).join('')}</div>`:'';$('freeA').innerHTML=$('freeB').innerHTML=h}
+function drawOne(){if(!T(cur))cur=S.tables[0]?.id||null;const t=T(cur);
+  $('tchips').innerHTML=S.tables.map(x=>`<button data-cur="${esc(x.id)}" aria-pressed="${x.id===cur}">Mesa ${num(x)} · ${occ(x).length}/${x.seats}</button>`).join('')+'<button data-a="newt">+ Mesa</button>';
+  if(!t){$('one').innerHTML='<h2 style="font-size:27px">Todavía no hay mesas</h2><p class="mut">Crea la primera y elige cuántos asientos tiene.</p><button class="main" data-a="newt">+ Crear mesa</button>';return}
+  const L=layout(t.seats);
+  $('one').innerHTML=`<div class="row head"><div class="step"><button data-a="less" aria-label="Quitar asiento" ${t.seats<=3?'disabled':''}>−</button><b>${t.seats}</b><button data-a="more" aria-label="Agregar asiento" ${t.seats>=MAX?'disabled':''}>+</button><span class="mut">asientos</span></div><div class="row"><button data-a="all">Usar en todas</button><button data-a="delt">Eliminar</button></div></div><svg viewBox="${-L.ex} ${-L.ey} ${2*L.ex} ${2*L.ey}">${figure(t)}</svg>`}
+function world(){let w=700,h=500;for(const t of S.tables){const L=layout(t.seats);w=Math.max(w,t.x+L.ex+20);h=Math.max(h,t.y+L.ey+20)}return{w,h}}
+function drawPlan(){const p=$('plan'),{w,h}=world(),fit=(p.clientWidth||340)/w;if(!zoom)zoom=Math.max(fit,.68);
+  p.innerHTML=S.tables.length?`<svg width="${w*zoom}" height="${h*zoom}" viewBox="0 0 ${w} ${h}" style="overflow:visible">${S.tables.map(t=>`<g data-g="${esc(t.id)}" transform="translate(${t.x} ${t.y})">${figure(t,true)}</g>`).join('')}</svg>`:'<p class="mut" style="padding:20px">Crea una mesa para empezar el plano.</p>'}
+function drawCards(){const row=(g,i)=>`<li><button data-pick="${esc(g.id)}" class="${g.id===sel?'cur':''}"><span>${i+1}</span><span class="dot ${g.side}"></span><span class="grow">${esc(g.name)}</span>${pips(g.imp)}</button></li>`;
+  const card=(t,o,c)=>`<div class="panel"><div class="head"><h3>${t}</h3><span class="mut">${c}</span></div><ol>${o.map(row).join('')||'<li class="mut" style="padding-top:10px">Vacía</li>'}</ol></div>`;
+  const l=loose();$('cards').innerHTML=S.tables.map(t=>card('Mesa '+num(t),occ(t),occ(t).length+'/'+t.seats)).join('')+(l.length?card('Sin mesa',l,l.length):'')||'<p class="mut">Aquí aparecerá cada mesa con sus invitados.</p>'}
+function drawBar(){const g=G(sel),b=$('bar');b.hidden=!g||tab==='invitados';if(b.hidden)return;
+  b.innerHTML=`<div class="wrap"><div class="row" style="flex-wrap:nowrap"><span class="dot ${g.side}"></span><b class="grow" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}</b><button data-edit="${esc(g.id)}">Editar</button><button data-a="unsel">Cancelar</button></div><div class="mut" style="font-size:14px;margin:6px 0 2px">Mover a, o toca a alguien para intercambiar</div><div class="chips">${S.tables.map(t=>`<button data-to="${esc(t.id)}" aria-pressed="${g.table===t.id}" aria-label="Mover a mesa ${num(t)}">${num(t)} · ${occ(t).length}/${t.seats}</button>`).join('')}${g.table?'<button data-a="out">Sin mesa</button>':''}</div></div>`}
+function draw(){const f=document.activeElement?.dataset,fk=f&&['seat','mesa'].find(k=>f[k]);const fv=fk&&f[fk];
+  if(sel&&!G(sel))sel=null;
+  $('ttl').textContent=S.title;$('sub').textContent=[plural(S.guests.length,'invitado'),plural(S.tables.length,'mesa'),fecha()].filter(Boolean).join(' · ');$('undo').disabled=!hist.length;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  for(const k of['invitados','mesas','salon','resumen'])$('s-'+k).hidden=k!==tab;
+  if(tab==='invitados'){const v=$('tb').value;$('tb').innerHTML=tableOpts();$('tb').value=v;if($('tb').selectedIndex<0||$('tb').selectedOptions[0].disabled)$('tb').value='';drawList()}
+  if(tab==='mesas')drawOne();if(tab==='salon')drawPlan();if(tab==='resumen')drawCards();drawFree();drawBar();
+  if(fv)document.querySelector(`section:not([hidden]) [data-${fk}="${CSS.escape(fv)}"]`)?.focus({preventScroll:true})}
+
+// ---------- diálogos ----------
+function open(h){$('dlg').innerHTML=h;$('dlg').showModal()}
+function editGuest(id){const g=G(id);eSide=g.side;eImp=g.imp;
+  open(`<form data-f="guest" data-id="${esc(id)}"><h2>Editar invitado</h2><div class="two side" data-side="edit"><button type="button" data-v="novio">Novio</button><button type="button" data-v="novia">Novia</button></div><div><label for="en">Nombre</label><input id="en" maxlength="60" value="${esc(g.name)}"></div><div><span class="lab">Importancia</span><div class="imp" data-imp="edit"></div></div><div><label for="et">Mesa</label><select id="et">${tableOpts(g)}</select></div><button class="main">Guardar</button><div class="two"><button type="button" data-del="${esc(id)}">Eliminar</button><button type="button" data-a="close">Cancelar</button></div></form>`);setSide('edit',eSide);setImp('edit',eImp)}
+function pickFor(tid,i){const L=loose().sort((a,b)=>b.imp-a.imp);
+  open(`<div style="display:grid;gap:8px"><h2>Asiento ${+i+1}, mesa ${num(T(tid))}</h2>${L.length?L.map(g=>`<button class="g" data-fill="${esc(g.id)}" data-t="${esc(tid)}" data-s="${i}"><span class="dot ${g.side}"></span><span class="grow">${esc(g.name)}</span>${pips(g.imp)}</button>`).join(''):'<p class="mut">Todos los invitados ya tienen mesa. Para mover a alguien aquí, toca primero su nombre.</p>'}<button data-a="close">Cerrar</button></div>`)}
+async function copy(s,ok){try{await navigator.clipboard.writeText(s);toast(ok)}catch(e){open(`<form><h2>Copia este texto</h2><textarea id="ct" readonly>${esc(s)}</textarea><button type="button" data-a="close">Cerrar</button></form>`);$('ct').select()}}
+function seatTap(k){const j=k.lastIndexOf(':'),tid=k.slice(0,j),i=+k.slice(j+1),t=T(tid),h=at(t,i);
+  if(!sel){if(h){sel=h.id;draw()}else pickFor(tid,i);return}
+  if(h&&h.id===sel){sel=null;draw();return}
+  const g=G(sel);change(()=>{put(g,t,i);sel=null},h?`${g.name} y ${h.name} cambiaron de lugar`:`${g.name} pasó a la mesa ${num(t)}`)}
+const centre=()=>{const p=$('plan');return[(p.scrollLeft+p.clientWidth/2)/zoom,(p.scrollTop+p.clientHeight/2)/zoom]};
+function setZoom(z){const p=$('plan'),c=centre();zoom=Math.min(2,Math.max(.12,z));drawPlan();p.scrollLeft=c[0]*zoom-p.clientWidth/2;p.scrollTop=c[1]*zoom-p.clientHeight/2}
+
+const A={
+  undo(){if(hist.length){S=JSON.parse(hist.pop());save();draw()}},
+  newt(){let t;change(()=>{t=newTable();cur=t.id},`Mesa ${S.tables.length+1} creada`)},
+  more(){const t=T(cur);change(()=>{t.seats++;S.def=t.seats})},
+  less(){const t=T(cur),o=occ(t);if(o.length>=t.seats)return toast('Está llena. Mueve a alguien antes de quitar un asiento.');change(()=>{t.seats--;S.def=t.seats;if(o.some(g=>g.seat>=t.seats))o.forEach((g,i)=>g.seat=i)})},
+  all(){const n=T(cur).seats;let skip=0;change(()=>{S.def=n;for(const t of S.tables){const o=occ(t);if(o.length>n){skip++;continue}t.seats=n;if(o.some(g=>g.seat>=n))o.forEach((g,i)=>g.seat=i)}});toast(skip?`${plural(skip,'mesa')} sin cambiar porque tiene más de ${n} invitados`:`Todas las mesas tienen ${n} asientos`)},
+  delt(){const t=T(cur),n=num(t);change(()=>{occ(t).forEach(g=>{g.table=g.seat=null});S.tables=S.tables.filter(x=>x!==t)},`Mesa ${n} eliminada. Sus invitados quedaron sin mesa.`)},
+  auto(){const n=loose().length;change(auto,`${plural(n,'invitado')} con mesa`)},
+  unsel(){sel=null;draw()},out(){const g=G(sel);change(()=>{g.table=g.seat=null;sel=null},`${g.name} quedó sin mesa`)},
+  zin(){setZoom(zoom*1.3)},zout(){setZoom(zoom/1.3)},fit(){const p=$('plan'),w=world();zoom=Math.min((p.clientWidth-2)/w.w,innerHeight*.7/w.h);drawPlan()},
+  grid(){const w=Math.max(2,Math.ceil(Math.sqrt(S.tables.length)));change(()=>{const e=Math.max(...S.tables.map(t=>{const L=layout(t.seats);return Math.max(L.ex,L.ey)}),200);S.tables.forEach((t,i)=>{t.x=e+20+(i%w)*(2*e+24);t.y=e+20+Math.floor(i/w)*(2*e+24)})});A.fit()},
+  copy(){copy([S.title,fecha(),...S.tables.map(t=>`\nMesa ${num(t)} (${occ(t).length}/${t.seats})\n`+occ(t).map((g,i)=>`${i+1}. ${g.name}`).join('\n')),loose().length?'\nSin mesa\n'+loose().map(g=>'- '+g.name).join('\n'):''].filter(Boolean).join('\n'),'Lista copiada')},
+  print(){print()},close(){$('dlg').close()},
+  event(){open(`<form data-f="event"><h2>Título y fecha</h2><div><label for="et1">Título</label><input id="et1" maxlength="60" value="${esc(S.title)}"></div><div><label for="ed">Fecha</label><input id="ed" type="date" value="${esc(S.date)}"></div><button class="main">Guardar</button><button type="button" data-a="close">Cancelar</button></form>`)},
+  backup(){open(`<form data-f="restore"><h2>Respaldo</h2><p style="margin:0">Los datos viven solo en este navegador. Copia el respaldo para guardarlo o pasarlo a otro teléfono.</p><button type="button" class="main" data-a="export">Copiar respaldo</button><div><label for="rt">Pega aquí un respaldo para cargarlo</label><textarea id="rt"></textarea></div><button>Cargar y reemplazar</button><button type="button" data-a="close">Cerrar</button></form>`)},
+  export(){$('dlg').close();copy(JSON.stringify(S),'Respaldo copiado')}
+};
+document.addEventListener('click',e=>{
+  if(noClick){noClick=false;return}
+  const b=e.target.closest('button,[data-seat],[data-mesa]');if(!b)return;const d=b.dataset;
+  const sd=b.closest('[data-side]'),im=b.closest('[data-imp]');
+  if(sd&&d.v){if(sd.dataset.side==='add')dSide=d.v;else eSide=d.v;setSide(sd.dataset.side,d.v)}
+  else if(im&&d.i){if(im.dataset.imp==='add')dImp=+d.i;else eImp=+d.i;setImp(im.dataset.imp,+d.i)}
+  else if(d.tab){tab=d.tab;draw();scrollTo(0,0)}
+  else if(d.a)A[d.a]();
+  else if(d.edit)editGuest(d.edit);
+  else if(d.cur){cur=d.cur;draw()}
+  else if(d.to)moveTo(d.to);
+  else if(d.pick){const g=G(d.pick);if(sel&&sel!==d.pick){const s=G(sel);if(s.table||g.table){change(()=>{[s.table,g.table]=[g.table,s.table];[s.seat,g.seat]=[g.seat,s.seat];sel=null},`${s.name} y ${g.name} cambiaron de lugar`);return}}sel=sel===d.pick?null:d.pick;draw()}
+  else if(d.fill){const g=G(d.fill);$('dlg').close();change(()=>put(g,T(d.t),+d.s),`${g.name} pasó a la mesa ${num(T(d.t))}`)}
+  else if(d.del){const g=G(d.del);$('dlg').close();change(()=>{S.guests=S.guests.filter(x=>x!==g)},`${g.name} eliminado. Puedes deshacer.`)}
+  else if(d.seat)seatTap(d.seat);
+  else if(d.mesa){if(sel)moveTo(d.mesa);else if(tab==='salon'){cur=d.mesa;tab='mesas';draw();scrollTo(0,0)}}
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('[data-seat],[data-mesa]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+function assign(g,v){if(v==='new')seatIn(g,newTable());else if(v){if(g.table!==v)seatIn(g,T(v))}else g.table=g.seat=null}
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+  if(f.id==='add'){const n=$('nm').value.trim();if(!n){$('nm').focus();return toast('Escribe el nombre del invitado')}
+    const v=$('tb').value;$('nm').value='';if(v==='new')$('tb').value='';change(()=>{const g={id:uid(),name:n,side:dSide,imp:dImp,table:null,seat:null};S.guests.push(g);assign(g,v)},`${n} agregado`);$('nm').focus()}
+  if(f.dataset.f==='guest'){const g=G(f.dataset.id),n=$('en').value.trim(),v=$('et').value;if(!n)return;$('dlg').close();sel=null;change(()=>{g.name=n;g.side=eSide;g.imp=eImp;assign(g,v)},'Guardado')}
+  if(f.dataset.f==='event'){const a=$('et1').value.trim(),b=$('ed').value;$('dlg').close();change(()=>{if(a)S.title=a;S.date=b})}
+  if(f.dataset.f==='restore'){let o;try{o=valid(JSON.parse($('rt').value))}catch(x){$('rt').value='';$('rt').placeholder='Ese texto no es un respaldo válido. Cópialo completo e inténtalo otra vez.';return}$('dlg').close();sel=null;zoom=0;change(()=>{S=o},'Respaldo cargado')}
+});
+for(const i of['q','flt','ord'])$(i).addEventListener('input',drawList);
+$('plan').addEventListener('pointerdown',e=>{noClick=false;const m=e.target.closest('[data-mesa]');if(!m||e.button)return;const t=T(m.dataset.mesa);drag={t,x:e.clientX,y:e.clientY,ox:t.x,oy:t.y,nx:t.x,ny:t.y,id:e.pointerId,go:false,el:m.parentNode}});
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.go&&Math.hypot(dx,dy)<7)return;drag.go=true;const L=layout(drag.t.seats),s=v=>Math.round(v/10)*10;
+  drag.nx=Math.max(L.ex+4,s(drag.ox+dx/zoom));drag.ny=Math.max(L.ey+4,s(drag.oy+dy/zoom));drag.el.setAttribute('transform',`translate(${drag.nx} ${drag.ny})`)});
+addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.go){noClick=true;setTimeout(()=>noClick=false,0);change(()=>{d.t.x=d.nx;d.t.y=d.ny})}});
+addEventListener('pointercancel',()=>{if(drag){drag=null;draw()}});
+
+function start(d){let o=d&&d.S;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  try{S=valid(o||SEED||blank())}catch(e){S=blank()}
+  if(d?.tab)tab=d.tab;if(d?.cur)cur=d.cur;if(d?.nm)$('nm').value=d.nm;if(d?.dSide)dSide=d.dSide;if(d?.dImp)dImp=d.dImp;
+  if(window!==window.top)$('pr').hidden=true;
+  setSide('add',dSide);setImp('add',dImp);draw()}
+window.claude?.hot?.snapshot(()=>({S,tab,cur,nm:$('nm').value,dSide,dImp}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
