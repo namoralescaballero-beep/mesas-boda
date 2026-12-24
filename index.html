@@ -14,7 +14,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "DM Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:190px}
 h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
-button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px;cursor:pointer}
+button{touch-action:manipulation;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px;cursor:pointer}
 button:disabled{opacity:.4;cursor:default}.main{background:var(--btn);color:var(--btnT);border-color:var(--btn);font-weight:600}
 input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
 :focus-visible{outline:3px solid var(--novio);outline-offset:2px}
@@ -75,7 +75,7 @@ label,.lab{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
 .step{display:flex;align-items:center;gap:6px}.step button{width:46px;font-size:22px;padding:0}.step b{min-width:34px;text-align:center;font-size:22px}
 svg{display:block;font-family:"DM Sans",system-ui,sans-serif}svg text{text-anchor:middle;fill:var(--ink)}
 #one svg{width:100%;max-height:640px;margin:auto}
-.seat,.mesa{cursor:pointer}.seat:focus-visible,.mesa:focus-visible{outline:none}.seat:focus-visible rect,.mesa:focus-visible path{stroke:var(--ink);stroke-width:4}
+.seat,.mesa{cursor:pointer;-webkit-tap-highlight-color:transparent}.seat:focus-visible,.mesa:focus-visible{outline:none}.seat:focus-visible rect,.mesa:focus-visible path{stroke:var(--ink);stroke-width:4}
 .sel rect{stroke:var(--ink)!important;stroke-width:5!important}
 .free{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.free button{display:flex;gap:8px;align-items:center}.free .cur{outline:3px solid var(--ink)}
 .head{justify-content:space-between;margin-bottom:6px}
@@ -87,13 +87,24 @@ svg{display:block;font-family:"DM Sans",system-ui,sans-serif}svg text{text-ancho
 </section>
 
 <style>
-#plan{overflow:auto;max-height:72vh;border-radius:18px;border:1px solid var(--line);background:radial-gradient(circle,var(--line) 1.2px,transparent 1.5px) 0 0/30px 30px;overscroll-behavior:contain}
-.mesa.drag{touch-action:none;cursor:grab}
+body.salon{height:100dvh;overflow:hidden;padding:0;display:flex;flex-direction:column}
+.salon header{padding-block:6px;width:100%}.salon header h1,.salon #sub{display:none}.salon nav{margin:0}
+.salon main{flex:1;max-width:none;width:100%;margin:0;padding:10px 0 0;min-height:0}
+#s-salon{height:100%;display:flex;flex-direction:column}#s-salon[hidden]{display:none}
+#ptools{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 10px;flex:none}#ptools button{flex:none}#ptools [aria-pressed=true]{background:var(--btn);color:var(--btnT)}
+#pwrap{position:relative;flex:1;min-height:0;border-top:1px solid var(--line)}
+#plan{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:radial-gradient(circle,var(--line) 1.2px,transparent 1.5px)}
+#plan svg{width:100%;height:100%}.ghost{pointer-events:none}.drop rect,.drop path{stroke:var(--ink)!important;stroke-width:9!important;stroke-dasharray:none!important}
+.float{position:absolute;display:flex;gap:8px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}.float button{box-shadow:0 2px 8px #0003}
+#hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;text-align:center;background:var(--card);border-radius:10px;padding:6px 12px;font-size:14px;pointer-events:none}
+#bar:not([hidden])~* .float,.picking .float{bottom:172px}
+.salon #toast{bottom:auto;top:170px;pointer-events:none}
+#photo img{display:block;width:100%;max-height:52vh;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#f3ebde;-webkit-touch-callout:default}
+#photo [aria-pressed=true]{background:var(--btn);color:var(--btnT)}
 </style>
 <section id="s-salon" hidden>
-<div class="row" style="margin-bottom:10px"><button data-a="zout" aria-label="Alejar">−</button><button data-a="zin" aria-label="Acercar">+</button><button data-a="fit">Ver todo</button><button data-a="grid">Alinear</button><button data-a="newt">+ Mesa</button></div>
-<p class="mut" style="margin:0 0 10px">Arrastra una mesa desde el centro para moverla. Toca un nombre y luego su nuevo lugar.</p>
-<div id="plan"></div><div id="freeB"></div>
+<div id="ptools"><button class="main" data-a="photo">Sacar foto</button><button data-a="fit">Ver todo</button><button data-a="grid">Ordenar</button><button data-a="newt">+ Mesa</button><button data-a="lock" id="lock" aria-pressed="false">Fijar mesas</button></div>
+<div id="pwrap"><div id="plan"></div><div id="hint"></div><div class="float" style="left:14px" id="freeB"></div><div class="float" style="right:14px"><button data-a="zout" aria-label="Alejar">−</button><button data-a="zin" aria-label="Acercar">+</button></div></div>
 </section>
 
 <style>
@@ -104,7 +115,7 @@ svg{display:block;font-family:"DM Sans",system-ui,sans-serif}svg text{text-ancho
 @media print{:root{color-scheme:light}nav,#undo,#sync,.noprint,#bar,#toast{display:none!important}body{padding:0}#cards{grid-template-columns:1fr 1fr}.panel{break-inside:avoid;border:1px solid var(--line)}#cards li button{min-height:26px}}
 </style>
 <section id="s-resumen" hidden>
-<div class="row noprint"><button class="main" data-a="share" id="sh">Editar entre dos</button><button data-a="copy">Copiar lista</button><button data-a="print" id="pr">Imprimir o PDF</button><button data-a="backup">Respaldo</button><button data-a="event">Título y fecha</button></div>
+<div class="row noprint"><button class="main" data-a="share" id="sh">Editar entre dos</button><button data-a="photoL">Sacar foto</button><button data-a="copy">Copiar lista</button><button data-a="print" id="pr">Imprimir o PDF</button><button data-a="backup">Respaldo</button><button data-a="event">Título y fecha</button></div>
 <div id="cards"></div>
 </section>
 </main>
@@ -241,15 +252,23 @@ function drawList(){const q=$('q').value.trim().toLowerCase().normalize('NFD').r
   let L=S.guests.filter(g=>(!q||g.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q))&&(!f||(f==='none'?!g.table:g.side===f))).reverse();
   if(o==='imp')L.sort((a,b)=>b.imp-a.imp);if(o==='az')L.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   $('list').innerHTML=L.map(g=>`<button class="g" data-edit="${esc(g.id)}"><span class="dot ${g.side}"></span><span class="grow">${esc(g.name)}</span>${pips(g.imp)}<span class="tag">${g.table?'Mesa '+num(T(g.table)):'Sin mesa'}</span></button>`).join('')||`<p class="mut">${S.guests.length?'Nadie coincide con esa búsqueda.':'Agrega a tu primer invitado arriba. Si ya tienes un respaldo, cárgalo en Resumen.'}</p>`}
-function drawFree(){const L=loose(),h=L.length?`<div class="row head" style="margin-top:20px"><h3 style="font-size:23px">Sin mesa · ${L.length}</h3><button data-a="auto">Acomodar automáticamente</button></div><div class="free">${L.map(g=>`<button data-pick="${esc(g.id)}" class="${g.id===sel?'cur':''}"><span class="dot ${g.side}"></span>${esc(g.name)}</button>`).join('')}</div>`:'';$('freeA').innerHTML=$('freeB').innerHTML=h}
+function drawFree(){const L=loose(),h=L.length?`<div class="row head" style="margin-top:20px"><h3 style="font-size:23px">Sin mesa · ${L.length}</h3><button data-a="auto">Acomodar automáticamente</button></div><div class="free">${L.map(g=>`<button data-pick="${esc(g.id)}" class="${g.id===sel?'cur':''}"><span class="dot ${g.side}"></span>${esc(g.name)}</button>`).join('')}</div>`:'';$('freeA').innerHTML=h;$('freeB').innerHTML=L.length?`<button data-a="loose">Sin mesa · ${L.length}</button>`:''}
 function drawOne(){if(!T(cur))cur=S.tables[0]?.id||null;const t=T(cur);
   $('tchips').innerHTML=S.tables.map(x=>`<button data-cur="${esc(x.id)}" aria-pressed="${x.id===cur}">Mesa ${num(x)} · ${occ(x).length}/${x.seats}</button>`).join('')+'<button data-a="newt">+ Mesa</button>';
   if(!t){$('one').innerHTML='<h2 style="font-size:27px">Todavía no hay mesas</h2><p class="mut">Crea la primera y elige cuántos asientos tiene.</p><button class="main" data-a="newt">+ Crear mesa</button>';return}
   const L=layout(t.seats);
   $('one').innerHTML=`<div class="row head"><div class="step"><button data-a="less" aria-label="Quitar asiento" ${t.seats<=3?'disabled':''}>−</button><b>${t.seats}</b><button data-a="more" aria-label="Agregar asiento" ${t.seats>=MAX?'disabled':''}>+</button><span class="mut">asientos</span></div><div class="row"><button data-a="all">Usar en todas</button><button data-a="delt">Eliminar</button></div></div><svg viewBox="${-L.ex} ${-L.ey} ${2*L.ex} ${2*L.ey}">${figure(t)}</svg>`}
-function world(){let w=700,h=500;for(const t of S.tables){const L=layout(t.seats);w=Math.max(w,t.x+L.ex+20);h=Math.max(h,t.y+L.ey+20)}return{w,h}}
-function drawPlan(){const p=$('plan'),{w,h}=world(),fit=(p.clientWidth||340)/w;if(!zoom)zoom=Math.max(fit,.68);
-  p.innerHTML=S.tables.length?`<svg width="${w*zoom}" height="${h*zoom}" viewBox="0 0 ${w} ${h}" style="overflow:visible">${S.tables.map(t=>`<g data-g="${esc(t.id)}" transform="translate(${t.x} ${t.y})">${figure(t,true)}</g>`).join('')}</svg>`:'<p class="mut" style="padding:20px">Crea una mesa para empezar el plano.</p>'}
+// El plano se mueve con un dedo y se acerca con dos: view es el desplazamiento en píxeles y zoom la escala.
+const view={x:0,y:0};let locked=false;
+function bounds(){const b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};for(const t of S.tables){const L=layout(t.seats);b.x0=Math.min(b.x0,t.x-L.ex);b.x1=Math.max(b.x1,t.x+L.ex);b.y0=Math.min(b.y0,t.y-L.ey);b.y1=Math.max(b.y1,t.y+L.ey)}return b}
+function cam(){$('cam')?.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${zoom})`);const d=60*zoom*(zoom<.35?2:1);$('plan').style.backgroundSize=d+'px '+d+'px';$('plan').style.backgroundPosition=view.x+'px '+view.y+'px';
+  $('hint').textContent=sel?'':!S.tables.length?'':far()?'Toca una mesa para acercarte':'Arrastra un nombre a otro asiento o mesa';$('hint').hidden=!$('hint').textContent}
+const far=()=>CW*zoom<58;
+function frame(b,pad){const p=$('plan'),w=p.clientWidth||360,h=p.clientHeight||500;zoom=Math.min(1.6,Math.max(.08,Math.min((w-2*pad)/(b.x1-b.x0),(h-126)/(b.y1-b.y0))));view.x=w/2-zoom*(b.x0+b.x1)/2;view.y=(h-16)/2-zoom*(b.y0+b.y1)/2;cam()}
+function goTable(t){const L=layout(t.seats);frame({x0:t.x-L.ex,x1:t.x+L.ex,y0:t.y-L.ey,y1:t.y+L.ey},14)}
+function zoomAt(z,x,y){z=Math.min(2.5,Math.max(.08,z));view.x=x-(x-view.x)*z/zoom;view.y=y-(y-view.y)*z/zoom;zoom=z;cam()}
+function drawPlan(){$('plan').innerHTML=S.tables.length?`<svg><g id="cam">${S.tables.map(t=>`<g data-g="${esc(t.id)}" transform="translate(${t.x} ${t.y})">${figure(t,true)}</g>`).join('')}</g></svg>`:'<p class="mut" style="padding:20px">Crea una mesa para empezar el plano.</p>';
+  if(!zoom&&S.tables.length)frame(bounds(),16);else cam();$('lock').setAttribute('aria-pressed',locked)}
 function drawCards(){const row=(g,i)=>`<li><button data-pick="${esc(g.id)}" class="${g.id===sel?'cur':''}"><span>${i+1}</span><span class="dot ${g.side}"></span><span class="grow">${esc(g.name)}</span>${pips(g.imp)}</button></li>`;
   const card=(t,o,c)=>`<div class="panel"><div class="head"><h3>${t}</h3><span class="mut">${c}</span></div><ol>${o.map(row).join('')||'<li class="mut" style="padding-top:10px">Vacía</li>'}</ol></div>`;
   const l=loose();$('cards').innerHTML=S.tables.map(t=>card('Mesa '+num(t),occ(t),occ(t).length+'/'+t.seats)).join('')+(l.length?card('Sin mesa',l,l.length):'')||'<p class="mut">Aquí aparecerá cada mesa con sus invitados.</p>'}
@@ -261,6 +280,7 @@ function draw(){const f=document.activeElement?.dataset,fk=f&&['seat','mesa'].fi
   document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   for(const k of['invitados','mesas','salon','resumen'])$('s-'+k).hidden=k!==tab;
   if(tab==='invitados'){const v=$('tb').value;$('tb').innerHTML=tableOpts();$('tb').value=v;if($('tb').selectedIndex<0||$('tb').selectedOptions[0].disabled)$('tb').value='';drawList()}
+  document.body.classList.toggle('salon',tab==='salon');document.body.classList.toggle('picking',!!sel);
   if(tab==='mesas')drawOne();if(tab==='salon')drawPlan();if(tab==='resumen')drawCards();drawFree();drawBar();
   if(fv)document.querySelector(`section:not([hidden]) [data-${fk}="${CSS.escape(fv)}"]`)?.focus({preventScroll:true})}
 
@@ -275,8 +295,6 @@ function seatTap(k){const j=k.lastIndexOf(':'),tid=k.slice(0,j),i=+k.slice(j+1),
   if(!sel){if(h){sel=h.id;draw()}else pickFor(tid,i);return}
   if(h&&h.id===sel){sel=null;draw();return}
   const g=G(sel);change(()=>{put(g,t,i);sel=null},h?`${g.name} y ${h.name} cambiaron de lugar`:`${g.name} pasó a la mesa ${num(t)}`)}
-const centre=()=>{const p=$('plan');return[(p.scrollLeft+p.clientWidth/2)/zoom,(p.scrollTop+p.clientHeight/2)/zoom]};
-function setZoom(z){const p=$('plan'),c=centre();zoom=Math.min(2,Math.max(.12,z));drawPlan();p.scrollLeft=c[0]*zoom-p.clientWidth/2;p.scrollTop=c[1]*zoom-p.clientHeight/2}
 
 const A={
   undo,
@@ -285,10 +303,14 @@ const A={
   less(){const t=T(cur),o=occ(t);if(o.length>=t.seats)return toast('Está llena. Mueve a alguien antes de quitar un asiento.');change(()=>{t.seats--;S.def=t.seats;if(o.some(g=>g.seat>=t.seats))o.forEach((g,i)=>g.seat=i)})},
   all(){const n=T(cur).seats;let skip=0;change(()=>{S.def=n;for(const t of S.tables){const o=occ(t);if(o.length>n){skip++;continue}t.seats=n;if(o.some(g=>g.seat>=n))o.forEach((g,i)=>g.seat=i)}});toast(skip?`${plural(skip,'mesa')} sin cambiar porque tiene más de ${n} invitados`:`Todas las mesas tienen ${n} asientos`)},
   delt(){const t=T(cur),n=num(t);change(()=>{occ(t).forEach(g=>{g.table=g.seat=null});S.tables=S.tables.filter(x=>x!==t)},`Mesa ${n} eliminada. Sus invitados quedaron sin mesa.`)},
-  auto(){const n=loose().length;change(auto,`${plural(n,'invitado')} con mesa`)},
+  auto(){$('dlg').close();const n=loose().length;change(auto,`${plural(n,'invitado')} con mesa`)},
   unsel(){sel=null;draw()},out(){const g=G(sel);change(()=>{g.table=g.seat=null;sel=null},`${g.name} quedó sin mesa`)},
-  zin(){setZoom(zoom*1.3)},zout(){setZoom(zoom/1.3)},fit(){const p=$('plan'),w=world();zoom=Math.min((p.clientWidth-2)/w.w,innerHeight*.7/w.h);drawPlan()},
-  grid(){const w=Math.max(2,Math.ceil(Math.sqrt(S.tables.length)));change(()=>{const e=Math.max(...S.tables.map(t=>{const L=layout(t.seats);return Math.max(L.ex,L.ey)}),200);S.tables.forEach((t,i)=>{t.x=e+20+(i%w)*(2*e+24);t.y=e+20+Math.floor(i/w)*(2*e+24)})});A.fit()},
+  zin(){const p=$('plan');zoomAt(zoom*1.4,p.clientWidth/2,p.clientHeight/2)},zout(){const p=$('plan');zoomAt(zoom/1.4,p.clientWidth/2,p.clientHeight/2)},
+  fit(){if(S.tables.length)frame(bounds(),16)},
+  lock(){locked=!locked;drawPlan();toast(locked?'Las mesas quedaron fijas. Los nombres sí se mueven.':'Ya puedes arrastrar las mesas desde el centro')},
+  grid(){open(`<div style="display:grid;gap:10px"><h2>Ordenar las mesas</h2><p style="margin:0" class="mut">Quedan alineadas por número. Puedes deshacerlo.</p>${[1,2,3,4].map(n=>`<button data-cols="${n}">${n===1?'En una columna':'En '+n+' columnas'}</button>`).join('')}<button data-a="close">Cancelar</button></div>`)},
+  loose(){const L=loose().sort((a,b)=>b.imp-a.imp);open(`<div style="display:grid;gap:8px"><h2>Sin mesa</h2><p style="margin:0" class="mut">Elige a alguien y después toca su asiento o mesa.</p>${L.map(g=>`<button class="g" data-pick="${esc(g.id)}"><span class="dot ${g.side}"></span><span class="grow">${esc(g.name)}</span>${pips(g.imp)}</button>`).join('')}<button class="main" data-a="auto">Acomodar automáticamente</button><button data-a="close">Cerrar</button></div>`)},
+  photo(){openPhoto('plano')},photoL(){openPhoto('lista')},phsave(){savePhoto()},
   copy(){copy([S.title,fecha(),...S.tables.map(t=>`\nMesa ${num(t)} (${occ(t).length}/${t.seats})\n`+occ(t).map((g,i)=>`${i+1}. ${g.name}`).join('\n')),loose().length?'\nSin mesa\n'+loose().map(g=>'- '+g.name).join('\n'):''].filter(Boolean).join('\n'),'Lista copiada')},
   print(){print()},close(){$('dlg').close()},
   event(){open(`<form data-f="event"><h2>Título y fecha</h2><div><label for="et1">Título</label><input id="et1" maxlength="60" value="${esc(S.title)}"></div><div><label for="ed">Fecha</label><input id="ed" type="date" value="${esc(S.date)}"></div><button class="main">Guardar</button><button type="button" data-a="close">Cancelar</button></form>`)},
@@ -302,17 +324,20 @@ const A={
   export(){$('dlg').close();copy(JSON.stringify(S),'Respaldo copiado')}
 };
 document.addEventListener('click',e=>{
-  if(noClick){noClick=false;return}
+  if(noClick&&e.target.closest('#plan')){noClick=false;return}
   const b=e.target.closest('button,[data-seat],[data-mesa]');if(!b)return;const d=b.dataset;
   const sd=b.closest('[data-side]'),im=b.closest('[data-imp]');
   if(sd&&d.v){if(sd.dataset.side==='add')dSide=d.v;else eSide=d.v;setSide(sd.dataset.side,d.v)}
   else if(im&&d.i){if(im.dataset.imp==='add')dImp=+d.i;else eImp=+d.i;setImp(im.dataset.imp,+d.i)}
   else if(d.tab){tab=d.tab;draw();scrollTo(0,0)}
   else if(d.a)A[d.a]();
+  else if(d.cols){$('dlg').close();const w=+d.cols;change(()=>{let ex=0,ey=0;for(const t of S.tables){const L=layout(t.seats);ex=Math.max(ex,L.ex);ey=Math.max(ey,L.ey)}S.tables.forEach((t,i)=>{t.x=Math.round(ex+20+(i%w)*(2*ex+30));t.y=Math.round(ey+20+Math.floor(i/w)*(2*ey+30))})});A.fit()}
+  else if(d.ph)openPhoto(d.ph);
+  else if(tab==='salon'&&!sel&&far()&&(d.seat||d.mesa))goTable(T(d.mesa||d.seat.slice(0,d.seat.lastIndexOf(':'))));
   else if(d.edit)editGuest(d.edit);
   else if(d.cur){cur=d.cur;draw()}
   else if(d.to)moveTo(d.to);
-  else if(d.pick){const g=G(d.pick);if(sel&&sel!==d.pick){const s=G(sel);if(s.table||g.table){change(()=>{[s.table,g.table]=[g.table,s.table];[s.seat,g.seat]=[g.seat,s.seat];sel=null},`${s.name} y ${g.name} cambiaron de lugar`);return}}sel=sel===d.pick?null:d.pick;draw()}
+  else if(d.pick){$('dlg').close();const g=G(d.pick);if(!g)return;if(sel&&sel!==d.pick){const s=G(sel);if(s.table||g.table){change(()=>{[s.table,g.table]=[g.table,s.table];[s.seat,g.seat]=[g.seat,s.seat];sel=null},`${s.name} y ${g.name} cambiaron de lugar`);return}}sel=sel===d.pick?null:d.pick;draw()}
   else if(d.fill){const g=G(d.fill);$('dlg').close();if(!g||!T(d.t))return;change(()=>put(g,T(d.t),+d.s),`${g.name} pasó a la mesa ${num(T(d.t))}`)}
   else if(d.del){const g=G(d.del);$('dlg').close();if(!g)return;change(()=>{S.guests=S.guests.filter(x=>x!==g)},`${g.name} eliminado. Puedes deshacer.`)}
   else if(d.seat)seatTap(d.seat);
@@ -329,11 +354,70 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.dataset.f==='restore'){let o;try{o=valid(JSON.parse($('rt').value))}catch(x){$('rt').value='';$('rt').placeholder='Ese texto no es un respaldo válido. Cópialo completo e inténtalo otra vez.';return}$('dlg').close();sel=null;zoom=0;change(()=>{S=o},'Respaldo cargado')}
 });
 for(const i of['q','flt','ord'])$(i).addEventListener('input',drawList);
-$('plan').addEventListener('pointerdown',e=>{noClick=false;const m=e.target.closest('[data-mesa]');if(!m||e.button)return;const t=T(m.dataset.mesa);drag={t,x:e.clientX,y:e.clientY,ox:t.x,oy:t.y,nx:t.x,ny:t.y,id:e.pointerId,go:false,el:m.parentNode}});
-addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.go&&Math.hypot(dx,dy)<7)return;drag.go=true;const L=layout(drag.t.seats),s=v=>Math.round(v/10)*10;
-  drag.nx=Math.max(L.ex+4,s(drag.ox+dx/zoom));drag.ny=Math.max(L.ey+4,s(drag.oy+dy/zoom));drag.el.setAttribute('transform',`translate(${drag.nx} ${drag.ny})`)});
-addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.go){noClick=true;setTimeout(()=>noClick=false,0);const t=T(d.t.id);if(t)change(()=>{t.x=d.nx;t.y=d.ny})}});
-addEventListener('pointercancel',()=>{if(drag){drag=null;draw()}});
+// ---------- gestos del plano ----------
+const pts=new Map(),pos=e=>{const b=$('plan').getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
+const target=(x,y)=>{const b=$('plan').getBoundingClientRect();return document.elementFromPoint(x+b.left,y+b.top)?.closest('#plan [data-seat],#plan [data-mesa]')};
+const toWorld=p=>({x:(p.x-view.x)/zoom,y:(p.y-view.y)/zoom});
+function pinch(){const[a,b]=[...pts.values()],m=toWorld({x:(a.x+b.x)/2,y:(a.y+b.y)/2});return{k:'pinch',go:true,d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:zoom,m}}
+$('plan').addEventListener('pointerdown',e=>{if(e.button)return;noClick=false;const p=pos(e);pts.set(e.pointerId,p);
+  if(pts.size===2){if(drag?.go&&drag.k!=='pan'){drag=null;drawPlan()}drag=pinch();return}if(pts.size>2)return;
+  const s=e.target.closest('[data-seat]'),m=e.target.closest('[data-mesa]');drag={k:'pan',p,s:p,vx:view.x,vy:view.y,go:false};
+  if(s){const k=s.dataset.seat,j=k.lastIndexOf(':'),t=T(k.slice(0,j)),g=at(t,+k.slice(j+1));if(g)Object.assign(drag,{k:'name',id:g.id,el:s})}
+  else if(m&&!locked){const t=T(m.dataset.mesa),w=toWorld(p);Object.assign(drag,{k:'mesa',id:t.id,dx:t.x-w.x,dy:t.y-w.y,el:m.parentNode})}});
+function follow(){const d=drag,w=toWorld(d.p);
+  if(d.k==='name'){if(!d.gh){d.gh=d.el.cloneNode(true);d.gh.classList.add('ghost');d.gh.removeAttribute('data-seat');$('cam').append(d.gh);d.el.style.opacity=.3}
+    const z=Math.max(1,.62/zoom);d.gh.setAttribute('transform',`translate(${w.x} ${w.y-34/zoom}) scale(${z})`);const o=target(d.p.x,d.p.y);if(o!==d.o){d.o?.classList.remove('drop');o?.classList.add('drop');d.o=o}}
+  if(d.k==='mesa'){const L=layout(T(d.id).seats);let x=Math.round((w.x+d.dx)/10)*10,y=Math.round((w.y+d.dy)/10)*10; // se alinea sola con las mesas vecinas
+    for(const t of S.tables)if(t.id!==d.id){if(Math.abs(t.x-x)<26)x=t.x;if(Math.abs(t.y-y)<26)y=t.y}
+    d.nx=Math.max(L.ex,x);d.ny=Math.max(L.ey,y);d.el.setAttribute('transform',`translate(${d.nx} ${d.ny})`)}}
+function edge(){const d=drag;if(!d||!d.go||d.k==='pan'||d.k==='pinch')return;const p=$('plan'),v=(a,n)=>a<46?7:a>n-46?-7:0,x=v(d.p.x,p.clientWidth),y=v(d.p.y,p.clientHeight);
+  if((x||y)&&!far()){view.x+=x;view.y+=y;cam();follow()}requestAnimationFrame(edge)}
+addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!drag)return;const p=pos(e);pts.set(e.pointerId,p);const d=drag;
+  if(d.k==='pinch'){if(pts.size<2)return;const[a,b]=[...pts.values()],x=(a.x+b.x)/2,y=(a.y+b.y)/2;zoom=Math.min(2.5,Math.max(.08,d.z*Math.hypot(a.x-b.x,a.y-b.y)/d.d));view.x=x-d.m.x*zoom;view.y=y-d.m.y*zoom;return cam()}
+  d.p=p;if(!d.go){if(Math.hypot(p.x-d.s.x,p.y-d.s.y)<8)return;d.go=true;if(d.k!=='pan')requestAnimationFrame(edge)}
+  if(d.k==='pan'){view.x=d.vx+p.x-d.s.x;view.y=d.vy+p.y-d.s.y;cam()}else follow()});
+function lift(e,ok){if(!pts.delete(e.pointerId)||!drag)return;const d=drag;
+  if(d.k==='pinch'){if(pts.size===1){const p=[...pts.values()][0];drag={k:'pan',p,s:p,vx:view.x,vy:view.y,go:true}}else if(!pts.size)drag=null;noClick=true;setTimeout(()=>noClick=false,80);return}
+  drag=null;if(!d.go)return;noClick=true;setTimeout(()=>noClick=false,80);if(d.k==='pan')return;
+  if(ok&&d.k==='mesa'){const t=T(d.id);if(t){const q=S.tables.find(o=>o!==t&&Math.hypot(o.x-d.nx,o.y-d.ny)<layout(o.seats).ex*.75); // soltar una mesa sobre otra las intercambia
+      return change(()=>{if(q){const x=t.x,y=t.y;t.x=q.x;t.y=q.y;q.x=x;q.y=y}else{t.x=d.nx;t.y=d.ny}},q?`Las mesas ${num(t)} y ${num(q)} cambiaron de lugar`:'')}}
+  const g=G(d.id),o=d.o?.dataset;
+  if(ok&&d.k==='name'&&g&&o){if(o.mesa){if(o.mesa!==g.table){sel=g.id;moveTo(o.mesa);if(sel)draw();return}}
+    else{const j=o.seat.lastIndexOf(':'),t=T(o.seat.slice(0,j)),i=+o.seat.slice(j+1),q=t&&at(t,i);if(t&&q!==g)return change(()=>{put(g,t,i);sel=null},q?`${g.name} y ${q.name} cambiaron de lugar`:`${g.name} pasó a la mesa ${num(t)}`)}}
+  drawPlan()}
+addEventListener('pointerup',e=>lift(e,true));addEventListener('pointercancel',e=>lift(e,false));
+$('plan').addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(zoom*Math.exp(-e.deltaY*.0015),p.x,p.y)},{passive:false});
+$('plan').addEventListener('contextmenu',e=>e.preventDefault());
+
+// ---------- foto (PNG dibujado en canvas, siempre en colores claros) ----------
+const C={bg:'#f3ebde',card:'#fcf7ee',ink:'#372d23',mut:'#75634f',line:'#d3bf9f',mesa:'#e4d8c2',novio:'#5b7c8d',novia:'#b06c77',novioB:'#d9e1e0',noviaB:'#f0dcd7'},F1='Marcellus,Georgia,serif',F2='"DM Sans",system-ui,sans-serif';
+function paint(kind){const c=document.createElement('canvas'),x=c.getContext('2d'),plan=kind==='plano',L=loose();
+  const cards=S.tables.map(t=>({n:'Mesa '+num(t),c:occ(t).length+'/'+t.seats,g:occ(t)}));if(L.length)cards.push({n:'Sin mesa',c:''+L.length,g:L});
+  const H0=150,rowH=[];for(let i=0;i<cards.length;i+=2)rowH.push(96+40*Math.max(1,...cards.slice(i,i+2).map(k=>k.g.length)));
+  const b=plan?bounds():null,W=plan?Math.max(900,b.x1-b.x0+90):1080,H=plan?H0+b.y1-b.y0+110:H0+rowH.reduce((a,v)=>a+v+24,0)+30,s=Math.min(2,3200/W,Math.sqrt(14e6/(W*H)));
+  c.width=Math.round(W*s);c.height=Math.round(H*s);x.scale(s,s);x.fillStyle=C.bg;x.fillRect(0,0,W,H);
+  const txt=(t,X,Y,z,f,col,al,max)=>{x.font=z+'px '+f;x.textAlign=al||'left';x.fillStyle=col;t=String(t);if(max&&x.measureText(t).width>max){while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…'}x.fillText(t,X,Y)};
+  const box=(X,Y,w,h,q)=>{x.beginPath();x.roundRect(X,Y,w,h,q)};
+  txt(S.title,48,88,54,F1,C.ink,'left',W-96);txt($('sub').textContent,48,126,22,F2,C.mut);
+  txt('Novia',W-48,126,22,F2,'#8f4753','right');x.fillStyle=C.novia;x.fillRect(W-130,111,15,15);txt('Novio',W-150,126,22,F2,'#3f6071','right');x.fillStyle=C.novio;x.fillRect(W-232,111,15,15);
+  if(plan){x.save();x.translate((W-(b.x1-b.x0))/2-b.x0,H0+50-b.y0);x.lineJoin=x.lineCap='round';
+    for(const t of S.tables){const G0=layout(t.seats),n=t.seats;x.save();x.translate(t.x,t.y);x.beginPath();G0.v.forEach((v,i)=>i?x.lineTo(v.x,v.y):x.moveTo(v.x,v.y));x.closePath();x.fillStyle=C.mesa;x.fill();x.lineWidth=10;x.strokeStyle=C.line;x.stroke();
+      G0.v.forEach((v,i)=>{const g=at(t,i),w=G0.v[(i+1)%n];if(g){x.beginPath();x.moveTo(v.x,v.y);x.lineTo(w.x,w.y);x.strokeStyle=C[g.side];x.stroke()}});
+      txt('Mesa '+num(t),0,2,29,F1,C.ink,'center');txt(occ(t).length+'/'+n,0,28,18,F2,C.mut,'center');
+      G0.p.forEach((p,i)=>{const g=at(t,i);if(!g)return;box(p.x-CW/2,p.y-CH/2,CW,CH,12);x.fillStyle=C[g.side+'B'];x.fill();x.lineWidth=2;x.strokeStyle=C[g.side];x.stroke();const l=lines(g.name);l.forEach((u,j)=>txt(u,p.x,p.y+(l.length>1?(j?19:-4):7),21,F2,C.ink,'center'))});x.restore()}x.restore()}
+  else{let y=H0+10;cards.forEach((k,i)=>{const X=i%2?552:48,h=rowH[i>>1];box(X,y,480,h,18);x.fillStyle=C.card;x.fill();txt(k.n,X+22,y+48,31,F1,C.ink);txt(k.c,X+458,y+46,20,F2,C.mut,'right');x.fillStyle=C.line;x.fillRect(X+22,y+65,436,1.5);
+      k.g.forEach((g,j)=>{const Y=y+100+j*40;txt(j+1,X+22,Y,20,F2,C.mut);box(X+58,Y-13,14,14,4);x.fillStyle=C[g.side];x.fill();txt(g.name,X+82,Y,22,F2,C.ink,'left',370)});if(i%2||i===cards.length-1)y+=h+24})}
+  return c}
+let shot=null,dl=null;
+async function openPhoto(kind){if(!S.tables.length)return toast('Primero crea una mesa');shot=null;
+  open(`<div id="photo" style="display:grid;gap:12px"><h2>Foto de las mesas</h2><div class="two"><button data-ph="plano" aria-pressed="${kind==='plano'}">Plano</button><button data-ph="lista" aria-pressed="${kind==='lista'}">Lista</button></div><img id="pimg" alt="Vista previa de la foto"><button class="main" data-a="phsave" id="phs" disabled>Guardar foto</button><p class="mut" style="margin:0;font-size:14px" id="phm">También puedes mantener presionada la imagen para guardarla o enviarla.</p><button data-a="close">Cerrar</button></div>`);
+  try{await Promise.all([document.fonts.load('30px Marcellus'),document.fonts.load('20px "DM Sans"')])}catch(e){}
+  const c=paint(kind);if(!$('pimg'))return;$('pimg').src=c.toDataURL('image/png');c.toBlob(b=>{shot={b,name:`mesas-${kind}.png`};if($('phs'))$('phs').disabled=false},'image/png');
+  if(window!==window.top&&!dl){dl=await window.claude?.use?.('downloads')||null;if(!dl&&$('phs'))$('phs').hidden=true}}
+async function savePhoto(){if(!shot)return;const say=m=>{if($('phm'))$('phm').textContent=m};
+  if(window===window.top){const a=document.createElement('a');a.href=URL.createObjectURL(shot.b);a.download=shot.name;a.click();return}
+  if(!dl)return say('Mantén presionada la imagen para guardarla.');
+  try{await dl.save({filename:shot.name,data:shot.b});say('Foto lista.')}catch(e){say(e.code==='declined'?'No se guardó. Puedes intentarlo otra vez.':e.code==='rate_limited'?'Espera unos segundos e inténtalo otra vez.':'Aquí no se pudo guardar. Mantén presionada la imagen o saca una captura.')}}
 
 function start(d){let o=d&&d.S;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   try{S=valid(o||SEED||blank())}catch(e){S=blank()}
