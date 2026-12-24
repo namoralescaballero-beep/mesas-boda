@@ -2,6 +2,6 @@
 
 App web para organizar invitados y mesas: lista de invitados, mesas, plano del salón y resumen.
 
-Todo está en `index.html`, sin instalación. Los datos se guardan solo en el navegador de cada persona. Para pasarlos a otro dispositivo, usa Resumen → Respaldo.
+Todo está en `index.html`, sin instalación. Los datos se guardan en el navegador. Para editar entre dos, usa Resumen → Editar entre dos, que conecta una base Firebase Realtime Database propia y crea un enlace privado.
 
-No subas respaldos a este repositorio: contienen los nombres de los invitados.
+No subas a este repositorio respaldos ni el enlace privado: dan acceso a los nombres de los invitados.

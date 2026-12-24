@@ -32,7 +32,7 @@ nav button{border:0;background:none;border-radius:0;padding:0 2px;min-height:50p
 nav button[aria-current=page]{color:var(--ink);border-color:var(--ink);font-weight:600}
 main{padding-top:20px}
 </style>
-<header class="wrap"><div class="row" style="flex-wrap:nowrap"><div class="grow"><h1 id="ttl"></h1><div class="mut" id="sub"></div></div><button id="undo" data-a="undo">Deshacer</button></div></header>
+<header class="wrap"><div class="row" style="flex-wrap:nowrap"><div class="grow"><h1 id="ttl"></h1><div class="mut" id="sub"></div><div id="sync" role="status" style="font-size:14px;font-weight:600" hidden></div></div><button id="undo" data-a="undo">Deshacer</button></div></header>
 <nav aria-label="Secciones"><div class="wrap"><button data-tab="invitados">Invitados</button><button data-tab="mesas">Mesas</button><button data-tab="salon">Salón</button><button data-tab="resumen">Resumen</button></div></nav>
 <main class="wrap">
 
@@ -101,10 +101,10 @@ svg{display:block;font-family:"DM Sans",system-ui,sans-serif}svg text{text-ancho
 #cards h3{font-size:25px}#cards .head{display:flex;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px}
 #cards ol{list-style:none;margin:0;padding:0}#cards li button{border:0;background:none;width:100%;display:flex;gap:10px;align-items:center;text-align:start;padding:0;min-height:44px}
 #cards li button>span:first-child{width:20px;color:var(--mut)}#cards .cur{font-weight:600;text-decoration:underline}
-@media print{:root{color-scheme:light}nav,#undo,.noprint,#bar,#toast{display:none!important}body{padding:0}#cards{grid-template-columns:1fr 1fr}.panel{break-inside:avoid;border:1px solid var(--line)}#cards li button{min-height:26px}}
+@media print{:root{color-scheme:light}nav,#undo,#sync,.noprint,#bar,#toast{display:none!important}body{padding:0}#cards{grid-template-columns:1fr 1fr}.panel{break-inside:avoid;border:1px solid var(--line)}#cards li button{min-height:26px}}
 </style>
 <section id="s-resumen" hidden>
-<div class="row noprint"><button data-a="copy">Copiar lista</button><button data-a="print" id="pr">Imprimir o PDF</button><button data-a="backup">Respaldo</button><button data-a="event">Título y fecha</button></div>
+<div class="row noprint"><button class="main" data-a="share" id="sh">Editar entre dos</button><button data-a="copy">Copiar lista</button><button data-a="print" id="pr">Imprimir o PDF</button><button data-a="backup">Respaldo</button><button data-a="event">Título y fecha</button></div>
 <div id="cards"></div>
 </section>
 </main>
@@ -122,7 +122,7 @@ dialog form{display:grid;gap:14px}dialog h2{font-size:27px}textarea{min-height:1
 
 <script>
 {
-// Datos iniciales. En la versión publicada queda vacío: los invitados se guardan solo en el navegador.
+// Datos iniciales. En la versión publicada queda vacío: los invitados se guardan en el navegador y, si se comparte, en la base de datos de los novios.
 const SEED=null;
 const KEY='mesas-boda-v1',MAX=14,CELL=570;
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -141,15 +141,63 @@ function valid(o){ // valida y limpia un respaldo
   const r=blank();r.title=String(o.title||r.title).slice(0,60);r.date=/^\d{4}-\d\d-\d\d$/.test(o.date)?o.date:'';
   const n=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
   r.def=Math.round(n(o.def,3,MAX,8));
-  r.tables=o.tables.map(t=>({id:String(t.id),seats:Math.round(n(t.seats,3,MAX,8)),x:n(t.x,0,9000,250),y:n(t.y,0,9000,250)}));
+  const id=v=>String(v??'').replace(/[^\w-]/g,''),by=(a,b)=>a.o-b.o||(a.id<b.id?-1:1);
+  r.tables=o.tables.map((t,i)=>({id:id(t.id)||uid(),o:n(t.o??i,0,1e9,i),seats:Math.round(n(t.seats,3,MAX,8)),x:n(t.x,0,9000,250),y:n(t.y,0,9000,250)})).sort(by);
   const used=new Set();
-  r.guests=o.guests.map(g=>{const t=r.tables.find(t=>t.id===String(g.table)),s=Math.round(+g.seat),k=t&&t.id+':'+s,ok=t&&s>=0&&s<t.seats&&!used.has(k);if(ok)used.add(k);
-    return{id:String(g.id),name:String(g.name).slice(0,60),side:g.side==='novia'?'novia':'novio',imp:Math.round(n(g.imp,1,5,3)),table:ok?t.id:null,seat:ok?s:null}});
+  // Si dos personas quedaron en el mismo asiento, la segunda pasa al siguiente libre de esa mesa.
+  r.guests=o.guests.map((g,i)=>({id:id(g.id)||uid(),o:n(g.o??i,0,1e9,i),name:String(g.name).slice(0,60),side:g.side==='novia'?'novia':'novio',imp:Math.round(n(g.imp,1,5,3)),table:id(g.table),seat:Math.round(n(g.seat??0,0,99,0))})).sort(by);
+  for(const g of r.guests){const t=r.tables.find(t=>t.id===g.table);let ok=false;
+    if(t)for(let k=0;k<t.seats&&!ok;k++){const s=(g.seat+k)%t.seats;if(!used.has(t.id+':'+s)){used.add(t.id+':'+s);g.seat=s;ok=true}}
+    if(!ok)g.table=g.seat=null}
   return r}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function change(f,msg){const b=JSON.stringify(S);f();if(JSON.stringify(S)!==b){hist.push(b);if(hist.length>60)hist.shift()}save();draw();if(msg)toast(msg)}
+// El estado se compara por partes (cada invitado y cada mesa) para que dos personas puedan editar a la vez.
+const flat=s=>{const m={meta:{title:s.title,date:s.date,def:s.def}};for(const g of s.guests)m['guests/'+g.id]={...g};for(const t of s.tables)m['tables/'+t.id]={...t};return m};
+const unflat=m=>{const o={...(m.meta||{}),guests:[],tables:[]};for(const k in m)if(m[k]&&k!=='meta')o[k.split('/')[0]].push(m[k]);return valid(o)};
+const diff=(a,b)=>{const d={};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(JSON.stringify(a[k])!==JSON.stringify(b[k]))d[k]=b[k]??null;return d};
+const nextO=L=>L.reduce((m,x)=>Math.max(m,x.o+1),0);
+function change(f,msg){const a=flat(S);f();const b=flat(S),d=diff(a,b);if(Object.keys(d).length){hist.push(diff(b,a));if(hist.length>60)hist.shift();queue(d)}save();draw();if(msg)toast(msg)}
+function undo(){if(!hist.length)return;const a=flat(S);S=unflat({...a,...hist.pop()});queue(diff(a,flat(S)));save();draw()}
+
+// ---------- edición compartida (Firebase Realtime Database, API REST) ----------
+const LK='mesas-boda-enlace',PK='mesas-boda-pendiente';
+const RULES='{\n  "rules": {\n    "bodas": {\n      "$codigo": {\n        ".read": "$codigo.length >= 24",\n        ".write": "$codigo.length >= 24"\n      }\n    }\n  }\n}';
+let link=null,P={},busy=false,es=null,status='',ver=0,pt,rt;
+const store=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}},load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const roomUrl=l=>`${l.db}/bodas/${l.code}.json`;
+function dbUrl(s){try{const u=new URL(/^https?:/.test(s.trim())?s.trim():'https://'+s.trim());
+  if(u.protocol==='https:'&&/\.(firebaseio\.com|firebasedatabase\.app)$/.test(u.hostname))return u.origin;
+  if(location.hostname==='localhost'&&u.hostname==='localhost')return u.origin}catch(e){}return null}
+function setStatus(s){status=s;$('sync').textContent=s;$('sync').hidden=!link}
+function queue(d){if(!link)return;Object.assign(P,d);store(PK,P);flush()}
+async function flush(){if(!link||busy||!Object.keys(P).length)return;busy=true;const l=link,sent={...P};let ok=false;setStatus('Compartida · guardando…');
+  try{const q=await fetch(roomUrl(l),{method:'PATCH',body:JSON.stringify(sent)});if(!q.ok)throw q.status;ok=true;if(link===l){ver++;for(const k in sent)if(P[k]===sent[k])delete P[k];store(PK,P);setStatus('Compartida · al día')}}
+  catch(e){if(link===l)setStatus(e===401||e===403?'La base de datos rechazó el cambio. Revisa sus reglas.':'Sin conexión · los cambios se enviarán después')}
+  busy=false;clearTimeout(rt);if(ok)flush();else rt=setTimeout(flush,5000)}
+function pull(){clearTimeout(pt);pt=setTimeout(async()=>{if(!link)return;if(drag)return pull();const l=link,v=ver;
+  try{const q=await fetch(roomUrl(l));if(!q.ok)throw q.status;const t=await q.json();if(link!==l)return;if(v!==ver||drag)return pull();
+    if(!t){setStatus('Este enlace ya no tiene datos');return}
+    const m={meta:t.meta};for(const k of['guests','tables'])for(const i in t[k]||{})m[k+'/'+i]=t[k][i];
+    const n=unflat({...m,...P});if(!Object.keys(P).length)setStatus('Compartida · al día');
+    if(JSON.stringify(n)!==JSON.stringify(S)){S=n;save();draw()}}
+  catch(e){if(link===l)setStatus(e===401||e===403?'La base de datos no permite leer. Revisa sus reglas.':'Sin conexión')}},120)}
+function listen(){es?.close();es=null;if(!link)return;es=new EventSource(roomUrl(link));es.addEventListener('put',pull);es.addEventListener('patch',pull);es.onerror=()=>setStatus('Sin conexión · reintentando')}
+function connect(l,p){link=l;P=p||{};store(LK,l);store(PK,P);hist=[];setStatus('Compartida · conectando…');listen();pull();flush();draw()}
+function wake(){if(!link||document.hidden)return;if(!es||es.readyState===2)listen();pull();flush()}
+document.addEventListener('visibilitychange',wake);addEventListener('online',wake);setInterval(()=>{if(link&&!document.hidden&&es?.readyState!==1)wake()},15000);
+const invite=()=>location.href.split('#')[0]+'#boda='+link.code+'&db='+encodeURIComponent(link.db);
+function readInvite(){const q=new URLSearchParams(location.hash.slice(1)),code=q.get('boda'),db=dbUrl(q.get('db')||'');if(!code)return;history.replaceState(null,'',location.href.split('#')[0]);
+  if(!db||!/^[a-f0-9]{24,64}$/.test(code))return toast('El enlace está incompleto. Pide que te lo envíen otra vez.');
+  if(link&&link.code===code&&link.db===db)return;const l={db,code};if(!S.guests.length&&!S.tables.length&&!link)return connect(l);
+  joining=l;open(`<div style="display:grid;gap:14px"><h2>Abrir la boda compartida</h2><p style="margin:0">Reemplazará lo que tienes en este dispositivo. Si quieres conservarlo, cierra y copia antes un respaldo en Resumen.</p><button class="main" data-a="join">Abrir y reemplazar</button><button data-a="close">Cerrar</button></div>`)}
+let joining=null;
+async function share(raw){const db=dbUrl(raw),say=m=>{$('serr').textContent=m};if(!db)return say('Esa dirección no parece de Firebase. Termina en firebaseio.com o firebasedatabase.app.');say('Conectando…');
+  const code=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join(''),l={db,code};
+  try{const o=await fetch(db+'/bodas.json?shallow=true');if(o.ok)return say('La base está abierta a cualquiera. Pega las reglas del paso 3, publícalas e inténtalo otra vez.');
+    const q=await fetch(roomUrl(l),{method:'PATCH',body:JSON.stringify(flat(S))});if(q.status===401||q.status===403)return say('Faltan las reglas del paso 3. Pégalas, toca Publicar e inténtalo otra vez.');if(!q.ok)throw 0;
+    $('dlg').close();connect(l);A.share()}catch(e){say('No se pudo conectar. Revisa la dirección y tu conexión.')}}
 function newTable(seats){const w=4;let k=0,x,y;do{x=290+(k%w)*CELL;y=290+Math.floor(k/w)*CELL;k++}while(S.tables.some(t=>Math.hypot(t.x-x,t.y-y)<CELL*.7));
-  const t={id:uid(),seats:seats||S.def,x,y};S.tables.push(t);return t}
+  const t={id:uid(),o:nextO(S.tables),seats:seats||S.def,x,y};S.tables.push(t);return t}
 function put(g,t,i){const h=at(t,i);if(h===g)return;if(h){h.table=g.table;h.seat=g.seat}g.table=t.id;g.seat=i}
 function seatIn(g,t){const i=freeSeat(t);if(i<0)return false;g.table=t.id;g.seat=i;return true}
 // Reparte a los que no tienen mesa: primero los más importantes, juntando a cada familia, desde la mesa 1.
@@ -217,7 +265,7 @@ function draw(){const f=document.activeElement?.dataset,fk=f&&['seat','mesa'].fi
   if(fv)document.querySelector(`section:not([hidden]) [data-${fk}="${CSS.escape(fv)}"]`)?.focus({preventScroll:true})}
 
 // ---------- diálogos ----------
-function open(h){$('dlg').innerHTML=h;$('dlg').showModal()}
+function open(h){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()}
 function editGuest(id){const g=G(id);eSide=g.side;eImp=g.imp;
   open(`<form data-f="guest" data-id="${esc(id)}"><h2>Editar invitado</h2><div class="two side" data-side="edit"><button type="button" data-v="novio">Novio</button><button type="button" data-v="novia">Novia</button></div><div><label for="en">Nombre</label><input id="en" maxlength="60" value="${esc(g.name)}"></div><div><span class="lab">Importancia</span><div class="imp" data-imp="edit"></div></div><div><label for="et">Mesa</label><select id="et">${tableOpts(g)}</select></div><button class="main">Guardar</button><div class="two"><button type="button" data-del="${esc(id)}">Eliminar</button><button type="button" data-a="close">Cancelar</button></div></form>`);setSide('edit',eSide);setImp('edit',eImp)}
 function pickFor(tid,i){const L=loose().sort((a,b)=>b.imp-a.imp);
@@ -231,7 +279,7 @@ const centre=()=>{const p=$('plan');return[(p.scrollLeft+p.clientWidth/2)/zoom,(
 function setZoom(z){const p=$('plan'),c=centre();zoom=Math.min(2,Math.max(.12,z));drawPlan();p.scrollLeft=c[0]*zoom-p.clientWidth/2;p.scrollTop=c[1]*zoom-p.clientHeight/2}
 
 const A={
-  undo(){if(hist.length){S=JSON.parse(hist.pop());save();draw()}},
+  undo,
   newt(){let t;change(()=>{t=newTable();cur=t.id},`Mesa ${S.tables.length+1} creada`)},
   more(){const t=T(cur);change(()=>{t.seats++;S.def=t.seats})},
   less(){const t=T(cur),o=occ(t);if(o.length>=t.seats)return toast('Está llena. Mueve a alguien antes de quitar un asiento.');change(()=>{t.seats--;S.def=t.seats;if(o.some(g=>g.seat>=t.seats))o.forEach((g,i)=>g.seat=i)})},
@@ -244,7 +292,13 @@ const A={
   copy(){copy([S.title,fecha(),...S.tables.map(t=>`\nMesa ${num(t)} (${occ(t).length}/${t.seats})\n`+occ(t).map((g,i)=>`${i+1}. ${g.name}`).join('\n')),loose().length?'\nSin mesa\n'+loose().map(g=>'- '+g.name).join('\n'):''].filter(Boolean).join('\n'),'Lista copiada')},
   print(){print()},close(){$('dlg').close()},
   event(){open(`<form data-f="event"><h2>Título y fecha</h2><div><label for="et1">Título</label><input id="et1" maxlength="60" value="${esc(S.title)}"></div><div><label for="ed">Fecha</label><input id="ed" type="date" value="${esc(S.date)}"></div><button class="main">Guardar</button><button type="button" data-a="close">Cancelar</button></form>`)},
-  backup(){open(`<form data-f="restore"><h2>Respaldo</h2><p style="margin:0">Los datos viven solo en este navegador. Copia el respaldo para guardarlo o pasarlo a otro teléfono.</p><button type="button" class="main" data-a="export">Copiar respaldo</button><div><label for="rt">Pega aquí un respaldo para cargarlo</label><textarea id="rt"></textarea></div><button>Cargar y reemplazar</button><button type="button" data-a="close">Cerrar</button></form>`)},
+  backup(){open(`<form data-f="restore"><h2>Respaldo</h2><p style="margin:0">Copia el respaldo para guardarlo o pasarlo a otro dispositivo.${link?' Si cargas uno, también cambiará en el teléfono de tu pareja.':''}</p><button type="button" class="main" data-a="export">Copiar respaldo</button><div><label for="rt">Pega aquí un respaldo para cargarlo</label><textarea id="rt"></textarea></div><button>Cargar y reemplazar</button><button type="button" data-a="close">Cerrar</button></form>`)},
+  share(){open(link?`<div style="display:grid;gap:14px"><h2>Boda compartida</h2><p style="margin:0">Envía este enlace a tu pareja. Quien lo tenga puede ver y cambiar todo, así que no lo publiques.</p><button class="main" data-a="invite">Copiar enlace</button><button data-a="unlink">Dejar de compartir en este dispositivo</button><button data-a="close">Cerrar</button></div>`
+    :`<form data-f="share"><h2>Editar entre dos</h2><ol style="margin:0;padding-left:20px;display:grid;gap:8px"><li>Entra a <a href="https://console.firebase.google.com" target="_blank" rel="noopener" style="color:inherit">console.firebase.google.com</a> y crea un proyecto.</li><li>Abre Realtime Database y crea la base en modo bloqueado.</li><li>En la pestaña Reglas, reemplaza todo por las reglas de este botón y publícalas.</li><li>En la pestaña Datos, copia la dirección que empieza con https:// y pégala aquí.</li></ol><button type="button" data-a="rules">Copiar reglas</button><div><label for="su">Dirección de la base</label><input id="su" inputmode="url" autocapitalize="off" placeholder="https://….firebaseio.com"></div><div id="serr" role="status"></div><button class="main">Conectar</button><button type="button" data-a="close">Cerrar</button></form>`)},
+  async rules(){try{await navigator.clipboard.writeText(RULES);$('serr').textContent='Reglas copiadas'}catch(e){$('serr').innerHTML='<textarea readonly aria-label="Reglas">'+esc(RULES)+'</textarea>'}},
+  invite(){$('dlg').close();copy(invite(),'Enlace copiado')},
+  join(){$('dlg').close();sel=null;zoom=0;connect(joining)},
+  unlink(){$('dlg').close();es?.close();es=null;link=null;P={};store(LK);store(PK);setStatus('');draw();toast('Este dispositivo conserva su copia, sin compartir')},
   export(){$('dlg').close();copy(JSON.stringify(S),'Respaldo copiado')}
 };
 document.addEventListener('click',e=>{
@@ -259,8 +313,8 @@ document.addEventListener('click',e=>{
   else if(d.cur){cur=d.cur;draw()}
   else if(d.to)moveTo(d.to);
   else if(d.pick){const g=G(d.pick);if(sel&&sel!==d.pick){const s=G(sel);if(s.table||g.table){change(()=>{[s.table,g.table]=[g.table,s.table];[s.seat,g.seat]=[g.seat,s.seat];sel=null},`${s.name} y ${g.name} cambiaron de lugar`);return}}sel=sel===d.pick?null:d.pick;draw()}
-  else if(d.fill){const g=G(d.fill);$('dlg').close();change(()=>put(g,T(d.t),+d.s),`${g.name} pasó a la mesa ${num(T(d.t))}`)}
-  else if(d.del){const g=G(d.del);$('dlg').close();change(()=>{S.guests=S.guests.filter(x=>x!==g)},`${g.name} eliminado. Puedes deshacer.`)}
+  else if(d.fill){const g=G(d.fill);$('dlg').close();if(!g||!T(d.t))return;change(()=>put(g,T(d.t),+d.s),`${g.name} pasó a la mesa ${num(T(d.t))}`)}
+  else if(d.del){const g=G(d.del);$('dlg').close();if(!g)return;change(()=>{S.guests=S.guests.filter(x=>x!==g)},`${g.name} eliminado. Puedes deshacer.`)}
   else if(d.seat)seatTap(d.seat);
   else if(d.mesa){if(sel)moveTo(d.mesa);else if(tab==='salon'){cur=d.mesa;tab='mesas';draw();scrollTo(0,0)}}
 });
@@ -268,8 +322,9 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 function assign(g,v){if(v==='new')seatIn(g,newTable());else if(v){if(g.table!==v)seatIn(g,T(v))}else g.table=g.seat=null}
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.id==='add'){const n=$('nm').value.trim();if(!n){$('nm').focus();return toast('Escribe el nombre del invitado')}
-    const v=$('tb').value;$('nm').value='';if(v==='new')$('tb').value='';change(()=>{const g={id:uid(),name:n,side:dSide,imp:dImp,table:null,seat:null};S.guests.push(g);assign(g,v)},`${n} agregado`);$('nm').focus()}
-  if(f.dataset.f==='guest'){const g=G(f.dataset.id),n=$('en').value.trim(),v=$('et').value;if(!n)return;$('dlg').close();sel=null;change(()=>{g.name=n;g.side=eSide;g.imp=eImp;assign(g,v)},'Guardado')}
+    const v=$('tb').value;$('nm').value='';if(v==='new')$('tb').value='';change(()=>{const g={id:uid(),o:nextO(S.guests),name:n,side:dSide,imp:dImp,table:null,seat:null};S.guests.push(g);assign(g,v)},`${n} agregado`);$('nm').focus()}
+  if(f.dataset.f==='guest'){const g=G(f.dataset.id),n=$('en').value.trim(),v=$('et').value;if(!n)return;$('dlg').close();sel=null;if(!g)return toast('Tu pareja eliminó a este invitado');if(v&&v!=='new'&&!T(v)||v&&v!=='new'&&g.table!==v&&freeSeat(T(v))<0)return toast('Esa mesa ya no tiene espacio');change(()=>{g.name=n;g.side=eSide;g.imp=eImp;assign(g,v)},'Guardado')}
+  if(f.dataset.f==='share')share($('su').value);
   if(f.dataset.f==='event'){const a=$('et1').value.trim(),b=$('ed').value;$('dlg').close();change(()=>{if(a)S.title=a;S.date=b})}
   if(f.dataset.f==='restore'){let o;try{o=valid(JSON.parse($('rt').value))}catch(x){$('rt').value='';$('rt').placeholder='Ese texto no es un respaldo válido. Cópialo completo e inténtalo otra vez.';return}$('dlg').close();sel=null;zoom=0;change(()=>{S=o},'Respaldo cargado')}
 });
@@ -277,14 +332,15 @@ for(const i of['q','flt','ord'])$(i).addEventListener('input',drawList);
 $('plan').addEventListener('pointerdown',e=>{noClick=false;const m=e.target.closest('[data-mesa]');if(!m||e.button)return;const t=T(m.dataset.mesa);drag={t,x:e.clientX,y:e.clientY,ox:t.x,oy:t.y,nx:t.x,ny:t.y,id:e.pointerId,go:false,el:m.parentNode}});
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.go&&Math.hypot(dx,dy)<7)return;drag.go=true;const L=layout(drag.t.seats),s=v=>Math.round(v/10)*10;
   drag.nx=Math.max(L.ex+4,s(drag.ox+dx/zoom));drag.ny=Math.max(L.ey+4,s(drag.oy+dy/zoom));drag.el.setAttribute('transform',`translate(${drag.nx} ${drag.ny})`)});
-addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.go){noClick=true;setTimeout(()=>noClick=false,0);change(()=>{d.t.x=d.nx;d.t.y=d.ny})}});
+addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.go){noClick=true;setTimeout(()=>noClick=false,0);const t=T(d.t.id);if(t)change(()=>{t.x=d.nx;t.y=d.ny})}});
 addEventListener('pointercancel',()=>{if(drag){drag=null;draw()}});
 
 function start(d){let o=d&&d.S;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   try{S=valid(o||SEED||blank())}catch(e){S=blank()}
   if(d?.tab)tab=d.tab;if(d?.cur)cur=d.cur;if(d?.nm)$('nm').value=d.nm;if(d?.dSide)dSide=d.dSide;if(d?.dImp)dImp=d.dImp;
-  if(window!==window.top)$('pr').hidden=true;
-  setSide('add',dSide);setImp('add',dImp);draw()}
+  if(window!==window.top)$('pr').hidden=$('sh').hidden=true;
+  setSide('add',dSide);setImp('add',dImp);draw();
+  if(window===window.top){const l=load(LK);if(l&&dbUrl(l.db)&&l.code)connect({db:l.db,code:l.code},load(PK));readInvite();addEventListener('hashchange',readInvite)}}
 window.claude?.hot?.snapshot(()=>({S,tab,cur,nm:$('nm').value,dSide,dImp}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
